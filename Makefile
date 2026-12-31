@@ -1,4 +1,4 @@
-.PHONY: build test vet
+.PHONY: build test vet snapshot
 
 build:
 	go build -o bin/kubectl-tessl .
@@ -8,3 +8,6 @@ test:
 
 vet:
 	go vet ./...
+
+snapshot:
+	goreleaser release --snapshot --clean

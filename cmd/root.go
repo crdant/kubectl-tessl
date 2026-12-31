@@ -35,6 +35,7 @@ you name one with -n.
 Tessl credentials come from TESSL_TOKEN when it is set, otherwise from your
 Tessl CLI login. An expired login is not refreshed here: run ` + "`tessl whoami`" + `
 to refresh it.`,
+		Version:       resolveVersion(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}

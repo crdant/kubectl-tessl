@@ -12,7 +12,11 @@ plugin follows the run id to the Tessl API.
 
 ## Install
 
-Requires Go 1.27 or later.
+Download the archive for your platform from the
+[releases page](https://github.com/crdant/kubectl-tessl/releases), unpack it
+and put `kubectl-tessl` anywhere on your PATH.
+
+With Go 1.27 or later you can build it instead:
 
 ```sh
 go install github.com/crdant/kubectl-tessl@latest
@@ -85,7 +89,20 @@ You see only the runs your Tessl account can see.
 make build   # bin/kubectl-tessl
 make test
 make vet
+make snapshot   # a local GoReleaser build of every platform, in dist/
 ```
+
+### Releasing
+
+Push a version tag and the Release workflow builds archives for Linux, macOS
+and Windows (amd64 and arm64) and publishes them as a GitHub release:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+Tags with a suffix such as `v0.2.0-rc.1` are published as prereleases.
 
 ## License
 
