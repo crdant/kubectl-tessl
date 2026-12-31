@@ -16,6 +16,14 @@ Download the archive for your platform from the
 [releases page](https://github.com/crdant/kubectl-tessl/releases), unpack it
 and put `kubectl-tessl` anywhere on your PATH.
 
+Each release archive carries signed [SLSA](https://slsa.dev) build
+provenance (Build Level 2), showing it was built from this repository by the
+Release workflow. Check an archive before you install it:
+
+```sh
+gh attestation verify kubectl-tessl_linux_amd64.tar.gz --repo crdant/kubectl-tessl
+```
+
 With Go 1.27 or later you can build it instead:
 
 ```sh
@@ -95,7 +103,9 @@ make snapshot   # a local GoReleaser build of every platform, in dist/
 ### Releasing
 
 Push a version tag and the Release workflow builds archives for Linux, macOS
-and Windows (amd64 and arm64) and publishes them as a GitHub release:
+and Windows (amd64 and arm64), attests their build provenance and publishes
+them as a GitHub release. The release stays a draft until the attestation
+succeeds:
 
 ```sh
 git tag v0.1.0

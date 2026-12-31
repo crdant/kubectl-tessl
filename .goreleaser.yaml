@@ -37,5 +37,5 @@ changelog:
       - "^test:"
 
 release:
-  draft: false
+  draft: true  # published by the Release workflow once provenance is attested
   prerelease: auto
