@@ -1,37 +1,87 @@
 name: Release
 
+# Builds the release archives, then signs their provenance in jobs the build
+# never runs in (SLSA Build L3). The release stays a draft until both the
+# SLSA provenance and GitHub's attestation exist.
+
 on:
   push:
     tags: ["v*"]
 
-permissions:
-  contents: write      # publish the release
-  id-token: write      # sign provenance with Sigstore
-  attestations: write  # store provenance with the repo
+permissions: {}
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the draft release and upload archives
+    outputs:
+      hashes: ${{ steps.hashes.outputs.hashes }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v7
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache: false # a cache shared across runs could carry one build's files into the next
+      - run: go mod verify
       - run: make test
-      - uses: goreleaser/goreleaser-action@v7
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           distribution: goreleaser
           version: "~> v2"
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Attest build provenance
-        uses: actions/attest-build-provenance@v4
+      - name: Hash the archives
+        id: hashes
+        run: echo "hashes=$(base64 -w0 < dist/checksums.txt)" >> "$GITHUB_OUTPUT"
+
+  # SLSA Build L3 provenance. The generator must be referenced by tag, not by
+  # commit SHA: slsa-verifier checks the tag the provenance was signed from.
+  provenance:
+    needs: build
+    permissions:
+      actions: read   # read the workflow run
+      id-token: write # sign the provenance
+      contents: read
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0 # zizmor: ignore[unpinned-uses]
+    with:
+      base64-subjects: ${{ needs.build.outputs.hashes }}
+      provenance-name: kubectl-tessl.intoto.jsonl
+
+  # GitHub's attestation, so `gh attestation verify` works too. It attests the
+  # digests the build reported; it never runs the build's code.
+  attest:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      attestations: write
+    steps:
+      - name: Write the checksums
+        run: echo "$HASHES" | base64 -d > checksums.txt
+        env:
+          HASHES: ${{ needs.build.outputs.hashes }}
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-checksums: dist/checksums.txt
-      - name: Publish release
-        run: gh release edit "$GITHUB_REF_NAME" --draft=false
+          subject-checksums: checksums.txt
+
+  publish:
+    needs: [provenance, attest]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload the provenance and publish the release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.provenance.outputs.provenance-name }}
+      - name: Upload provenance and publish the release
+        run: |
+          gh release upload "$GITHUB_REF_NAME" "$PROVENANCE" --repo "$GITHUB_REPOSITORY"
+          gh release edit "$GITHUB_REF_NAME" --draft=false --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROVENANCE: ${{ needs.provenance.outputs.provenance-name }}

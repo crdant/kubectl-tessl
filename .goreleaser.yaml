@@ -1,9 +1,5 @@
 version: 2
 
-before:
-  hooks:
-    - go mod tidy
-
 builds:
   - id: kubectl-tessl
     binary: kubectl-tessl
@@ -37,5 +33,5 @@ changelog:
       - "^test:"
 
 release:
-  draft: true  # published by the Release workflow once provenance is attested
+  draft: true  # the Release workflow publishes it once provenance is signed
   prerelease: auto

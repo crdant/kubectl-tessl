@@ -16,9 +16,20 @@ Download the archive for your platform from the
 [releases page](https://github.com/crdant/kubectl-tessl/releases), unpack it
 and put `kubectl-tessl` anywhere on your PATH.
 
-Each release archive carries signed [SLSA](https://slsa.dev) build
-provenance (Build Level 2), showing it was built from this repository by the
-Release workflow. Check an archive before you install it:
+Releases after v0.1.0 carry signed [SLSA](https://slsa.dev) Build Level 3
+provenance, which shows the archives were built from this repository by its
+Release workflow. Check an archive with
+[slsa-verifier](https://github.com/slsa-framework/slsa-verifier) before you
+install it:
+
+```sh
+slsa-verifier verify-artifact kubectl-tessl_linux_amd64.tar.gz \
+  --provenance-path kubectl-tessl.intoto.jsonl \
+  --source-uri github.com/crdant/kubectl-tessl \
+  --source-tag <release tag>
+```
+
+or with the GitHub CLI, which also works for v0.1.0 (Build Level 2):
 
 ```sh
 gh attestation verify kubectl-tessl_linux_amd64.tar.gz --repo crdant/kubectl-tessl
@@ -103,9 +114,9 @@ make snapshot   # a local GoReleaser build of every platform, in dist/
 ### Releasing
 
 Push a version tag and the Release workflow builds archives for Linux, macOS
-and Windows (amd64 and arm64), attests their build provenance and publishes
-them as a GitHub release. The release stays a draft until the attestation
-succeeds:
+and Windows (amd64 and arm64) and publishes them as a GitHub release.
+Separate jobs, which never run the build's code, sign the archives'
+provenance; the release stays a draft until they finish:
 
 ```sh
 git tag v0.1.0
