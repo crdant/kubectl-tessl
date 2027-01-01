@@ -1,0 +1,19 @@
+{
+  "name": "kubectl-tessl/kubectl-tessl",
+  "mode": "vendored",
+  "dependencies": {
+    "tessl/tessl-verify": {
+      "version": "0.1.2"
+    },
+    "tessl/factory-setup": {
+      "version": "1.0.19"
+    }
+  },
+  "agents": [
+    "claude-code",
+    "gemini",
+    "antigravity",
+    "codex",
+    "copilot"
+  ]
+}
